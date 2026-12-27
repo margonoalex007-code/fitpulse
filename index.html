@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitPulse — Gym, Kalori & Kesehatan</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#10b981" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2964/2964514.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { background: #071110; color: #e8f5f2; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: #0e1e1c; border: 1px solid rgba(110, 231, 183, 0.14); }
+    .tab-active { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(110, 231, 183, 0.4); }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+  <header class="sticky top-0 z-20 backdrop-blur bg-[#071110]/90 border-b border-emerald-500/15 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div>
+        <h1 class="font-bold text-lg tracking-tight text-emerald-300">FitPulse</h1>
+        <p id="dateLabel" class="text-xs text-slate-400"></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="datePicker" type="date" class="bg-[#0e1e1c] border border-emerald-500/25 rounded-lg px-2.5 py-1.5 text-xs text-slate-200" />
+        <button id="btnResetDemo" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="card rounded-2xl p-3.5">
+          <div class="text-xs text-slate-400">Kalori Hari Ini</div>
+          <div id="statCal" class="text-xl font-bold text-emerald-300 mt-1">0</div>
+          <div id="statCalTarget" class="text-[11px] text-slate-400">Target 2.400</div>
+        </div>
+        <div class="card rounded-2xl p-3.5">
+          <div class="text-xs text-slate-400">Protein</div>
+          <div id="statPro" class="text-xl font-bold text-sky-300 mt-1">0g</div>
+          <div class="text-[11px] text-slate-400">Target 150g</div>
+        </div>
+        <div class="card rounded-2xl p-3.5">
+          <div class="text-xs text-slate-400">Sesi Gym</div>
+          <div id="statWorkout" class="text-xl font-bold text-amber-300 mt-1">0</div>
+          <div class="text-[11px] text-slate-400">Hari ini</div>
+        </div>
+        <div class="card rounded-2xl p-3.5">
+          <div class="text-xs text-slate-400">Air Minum</div>
+          <div id="statWater" class="text-xl font-bold text-cyan-300 mt-1">0 ml</div>
+          <div class="text-[11px] text-slate-400">Target 2.500 ml</div>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-4">
+        <h2 class="text-sm font-semibold text-slate-200 mb-3">Tren Kalori 7 Hari</h2>
+        <canvas id="calChart" height="120"></canvas>
+      </div>
+    </section>
+
+    <!-- WORKOUT -->
+    <section id="view-workout" class="hidden space-y-4">
+      <div class="card rounded-2xl p-4 space-y-3">
+        <h2 class="font-semibold text-emerald-300">Catat Latihan Gym</h2>
+        <div class="grid sm:grid-cols-2 gap-2.5">
+          <input id="wExercise" placeholder="Nama gerakan (mis. Bench Press)" class="bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+          <select id="wMuscle" class="bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm">
+            <option>Dada</option><option>Punggung</option><option>Kaki</option><option>Bahu</option><option>Lengan</option><option>Core</option>
+          </select>
+          <input id="wWeight" type="number" placeholder="Beban (kg)" class="bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="wSets" type="number" placeholder="Set" class="bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+            <input id="wReps" type="number" placeholder="Reps" class="bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <button id="btnAddWorkout" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2.5 rounded-xl text-sm">Simpan Latihan</button>
+      </div>
+      <div id="workoutList" class="space-y-2"></div>
+    </section>
+
+    <!-- KALORI -->
+    <section id="view-calories" class="hidden space-y-4">
+      <div class="card rounded-2xl p-4 space-y-3 border-emerald-400/30">
+        <div class="inline-flex items-center gap-2 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300">
+          FOTO → ESTIMASI → CATAT
+        </div>
+        <h2 class="text-xl font-bold text-white">Kalori dari satu foto.</h2>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Foto makanan atau minumanmu. Periksa porsinya, lalu catat estimasi ke asupan hari ini. Foto tidak disimpan permanen oleh FitPulse.
+        </p>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="cursor-pointer flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2.5 rounded-xl text-sm">
+            <span>Ambil foto</span>
+            <input id="inputCamera" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+          <label class="cursor-pointer flex items-center justify-center gap-2 bg-[#142825] hover:bg-[#1a3430] border border-emerald-500/30 text-emerald-200 font-semibold py-2.5 rounded-xl text-sm">
+            <span>Pilih gambar</span>
+            <input id="inputGallery" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+
+        <div id="photoPreviewWrap" class="hidden space-y-3 pt-1">
+          <div class="relative rounded-xl overflow-hidden border border-slate-700 bg-black/40">
+            <img id="photoPreview" alt="Preview makanan" class="w-full max-h-64 object-contain mx-auto" />
+            <button id="btnClearPhoto" type="button" class="absolute top-2 right-2 bg-slate-950/80 text-xs px-2.5 py-1 rounded-lg border border-slate-600">Ganti</button>
+          </div>
+          <input id="portionNote" placeholder="Keterangan porsi (opsional, mis. 1 piring + setengah telur)" class="w-full bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+          <input id="geminiKey" type="password" placeholder="Gemini API Key (opsional — kosongkan untuk mode estimasi lokal)" class="w-full bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+          <button id="btnAnalyzePhoto" type="button" class="w-full bg-sky-400 hover:bg-sky-300 text-slate-950 font-semibold py-2.5 rounded-xl text-sm">
+            Analisis Foto
+          </button>
+        </div>
+
+        <div id="aiDraftBox" class="hidden rounded-xl bg-[#071110] border border-emerald-500/30 p-3 space-y-2.5">
+          <div class="text-xs text-emerald-300 font-semibold">Draft Estimasi (bisa diedit sebelum dicatat)</div>
+          <input id="draftName" class="w-full bg-[#0e1e1c] border border-slate-700 rounded-lg px-3 py-1.5 text-sm" />
+          <div class="grid grid-cols-4 gap-2">
+            <input id="draftCal" type="number" placeholder="Kkal" class="bg-[#0e1e1c] border border-slate-700 rounded-lg px-2 py-1.5 text-xs" />
+            <input id="draftPro" type="number" placeholder="Pro (g)" class="bg-[#0e1e1c] border border-slate-700 rounded-lg px-2 py-1.5 text-xs" />
+            <input id="draftCarb" type="number" placeholder="Karb (g)" class="bg-[#0e1e1c] border border-slate-700 rounded-lg px-2 py-1.5 text-xs" />
+            <input id="draftFat" type="number" placeholder="Lemak (g)" class="bg-[#0e1e1c] border border-slate-700 rounded-lg px-2 py-1.5 text-xs" />
+          </div>
+          <p id="draftNote" class="text-[11px] text-slate-400"></p>
+          <button id="btnSaveDraft" type="button" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2 rounded-xl text-sm">Catat ke Asupan Hari Ini</button>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap gap-1.5">
+          <button data-quick="Nasi Putih (150g),204,4,45,0" class="quick-food text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">+ Nasi Putih</button>
+          <button data-quick="Dada Ayam Rebus (150g),248,46,0,5" class="quick-food text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">+ Dada Ayam</button>
+          <button data-quick="Telur Rebus (2 butir),156,12,1,11" class="quick-food text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">+ 2 Telur</button>
+          <button data-quick="Whey Protein (1 scoop),120,24,3,1.5" class="quick-food text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">+ Whey</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <input id="mName" placeholder="Makanan" class="sm:col-span-2 bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+          <input id="mCal" type="number" placeholder="Kkal" class="bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+          <input id="mPro" type="number" placeholder="Pro (g)" class="bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+          <button id="btnAddMeal" class="bg-emerald-500 text-slate-950 font-semibold rounded-xl text-sm py-2">Tambah</button>
+        </div>
+      </div>
+
+      <div id="mealList" class="space-y-2"></div>
+    </section>
+
+    <!-- KESEHATAN -->
+    <section id="view-health" class="hidden space-y-4">
+      <div class="card rounded-2xl p-4 space-y-3">
+        <h2 class="font-semibold text-emerald-300">Laporan Kesehatan Harian</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <button data-water="250" class="water-btn px-3 py-2 rounded-xl bg-cyan-500/20 text-cyan-200 text-sm font-medium">+250 ml</button>
+          <button data-water="500" class="water-btn px-3 py-2 rounded-xl bg-cyan-500/20 text-cyan-200 text-sm font-medium">+500 ml</button>
+          <span id="waterText" class="text-sm text-slate-300 ml-auto">0 / 2500 ml</span>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-2.5">
+          <input id="hWeight" type="number" step="0.1" placeholder="Berat badan (kg)" class="bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+          <input id="hSleep" type="number" step="0.5" placeholder="Tidur (jam)" class="bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+          <input id="hNote" placeholder="Catatan kondisi / energi" class="bg-[#071110] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <button id="btnSaveHealth" class="w-full bg-emerald-500 text-slate-950 font-semibold py-2.5 rounded-xl text-sm">Simpan Kesehatan</button>
+        <div id="healthSummary" class="text-xs text-slate-300 pt-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="fixed bottom-0 inset-x-0 bg-[#071110]/95 backdrop-blur border-t border-emerald-500/15 z-30">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1.5 p-2 text-xs">
+      <button data-tab="dashboard" class="nav-btn tab-active border rounded-xl py-2 font-medium">Dashboard</button>
+      <button data-tab="workout" class="nav-btn border border-transparent rounded-xl py-2 font-medium text-slate-400">Workout</button>
+      <button data-tab="calories" class="nav-btn border border-transparent rounded-xl py-2 font-medium text-slate-400">Kalori</button>
+      <button data-tab="health" class="nav-btn border border-transparent rounded-xl py-2 font-medium text-slate-400">Kesehatan</button>
+    </div>
+  </nav>
+
+  <script>
+    const memStore = {};
+    const storage = {
+      get(k) { try { return localStorage.getItem(k); } catch { return memStore[k] ?? null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch { memStore[k] = v; } }
+    };
+
+    const KEY = 'fitpulse_v3_data';
+    const todayISO = () => new Date().toISOString().slice(0, 10);
+
+    function defaultData() {
+      return {
+        targetCal: 2400,
+        days: {
+          [todayISO()]: {
+            meals: [{ id: 1, name: 'Telur Rebus (2 butir)', cal: 156, pro: 12, carb: 1, fat: 11 }],
+            workouts: [], water: 500, weight: '', sleep: '', note: ''
+          }
+        }
+      };
+    }
+
+    let state = (() => {
+      try { const raw = storage.get(KEY); return raw ? JSON.parse(raw) : defaultData(); }
+      catch { return defaultData(); }
+    })();
+
+    let activeDate = todayISO(), photoBase64 = null, photoMime = 'image/jpeg', chart;
+    const save = () => storage.set(KEY, JSON.stringify(state));
+    const dayObj = (d = activeDate) => (state.days[d] ||= { meals: [], workouts: [], water: 0, weight: '', sleep: '', note: '' });
+
+    function setTab(tab) {
+      ['dashboard', 'workout', 'calories', 'health'].forEach(t => document.getElementById('view-' + t).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('tab-active', active);
+        b.classList.toggle('border-transparent', !active);
+        b.classList.toggle('text-slate-400', !active);
+      });
+      render();
+    }
+
+    function renderChart() {
+      const labels = [], values = [];
+      for (let i = 6; i >= 0; i--) {
+        const dt = new Date(activeDate + 'T00:00:00');
+        dt.setDate(dt.getDate() - i);
+        const iso = dt.toISOString().slice(0, 10);
+        labels.push(iso.slice(5));
+        const d = state.days[iso];
+        values.push(d ? d.meals.reduce((s, m) => s + Number(m.cal || 0), 0) : 0);
+      }
+      if (chart) chart.destroy();
+      chart = new Chart(document.getElementById('calChart'), {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'Kalori (kkal)', data: values, backgroundColor: '#10b981', borderRadius: 6 }] },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
+      });
+    }
+
+    function render() {
+      document.getElementById('datePicker').value = activeDate;
+      document.getElementById('dateLabel').textContent = 'Tanggal aktif: ' + activeDate;
+      const d = dayObj();
+      const cal = d.meals.reduce((s, m) => s + Number(m.cal || 0), 0);
+      const pro = d.meals.reduce((s, m) => s + Number(m.pro || 0), 0);
+      document.getElementById('statCal').textContent = cal.toLocaleString('id-ID');
+      document.getElementById('statCalTarget').textContent = 'Target ' + state.targetCal.toLocaleString('id-ID');
+      document.getElementById('statPro').textContent = pro + 'g';
+      document.getElementById('statWorkout').textContent = d.workouts.length;
+      document.getElementById('statWater').textContent = d.water + ' ml';
+
+      document.getElementById('mealList').innerHTML = d.meals.map(m => `
+        <div class="card rounded-xl px-3.5 py-2.5 flex items-center justify-between text-sm">
+          <div><div class="font-medium text-slate-100">${m.name}</div><div class="text-xs text-slate-400">${m.cal} kkal · P ${m.pro || 0}g · K ${m.carb || 0}g · L ${m.fat || 0}g</div></div>
+          <button onclick="delMeal(${m.id})" class="text-xs text-rose-400 hover:underline">Hapus</button>
+        </div>`).join('') || '<div class="text-xs text-slate-500">Belum ada makanan tercatat.</div>';
+
+      document.getElementById('workoutList').innerHTML = d.workouts.map(w => `
+        <div class="card rounded-xl px-3.5 py-2.5 flex items-center justify-between text-sm">
+          <div><div class="font-medium text-slate-100">${w.exercise} <span class="text-xs text-emerald-300">(${w.muscle})</span></div><div class="text-xs text-slate-400">${w.weight || 0} kg · ${w.sets || 0} set × ${w.reps || 0} reps</div></div>
+          <button onclick="delWorkout(${w.id})" class="text-xs text-rose-400 hover:underline">Hapus</button>
+        </div>`).join('') || '<div class="text-xs text-slate-500">Belum ada latihan tercatat.</div>';
+
+      document.getElementById('waterText').textContent = `${d.water} / 2500 ml`;
+      document.getElementById('hWeight').value = d.weight || '';
+      document.getElementById('hSleep').value = d.sleep || '';
+      document.getElementById('hNote').value = d.note || '';
+      document.getElementById('healthSummary').textContent = (d.weight || d.sleep || d.note)
+        ? `Tersimpan: BB ${d.weight || '-'} kg · Tidur ${d.sleep || '-'} jam · ${d.note || '-'}`
+        : 'Belum ada catatan kesehatan tambahan hari ini.';
+      renderChart();
+    }
+
+    function addMeal(name, cal, pro = 0, carb = 0, fat = 0) {
+      if (!name || !cal) return;
+      dayObj().meals.unshift({ id: Date.now(), name, cal: Number(cal), pro: Number(pro), carb: Number(carb), fat: Number(fat) });
+      save(); render();
+    }
+    window.delMeal = id => { dayObj().meals = dayObj().meals.filter(m => m.id !== id); save(); render(); };
+    window.delWorkout = id => { dayObj().workouts = dayObj().workouts.filter(w => w.id !== id); save(); render(); };
+
+    function handleFile(file) {
+      if (!file) return;
+      photoMime = file.type || 'image/jpeg';
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result);
+        photoBase64 = result.split(',')[1];
+        document.getElementById('photoPreview').src = result;
+        document.getElementById('photoPreviewWrap').classList.remove('hidden');
+        document.getElementById('aiDraftBox').classList.add('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function analyzePhoto() {
+      if (!photoBase64) return;
+      const note = document.getElementById('portionNote').value.trim();
+      const apiKey = document.getElementById('geminiKey').value.trim();
+      const btn = document.getElementById('btnAnalyzePhoto');
+      btn.disabled = true; btn.textContent = 'Menganalisis...';
+      try {
+        let est;
+        if (apiKey) {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts: [
+                { text: `Estimasi kalori & makro makanan pada foto ini. Keterangan porsi: "${note || 'tidak ada'}". Balas HANYA JSON valid: {"name":"...","calories":0,"protein":0,"carbs":0,"fat":0,"note":"..."}` },
+                { inlineData: { mimeType: photoMime, data: photoBase64 } }
+              ] }] })
+            }
+          );
+          const json = await res.json();
+          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const match = text.match(/\{[\s\S]*\}/);
+          est = match ? JSON.parse(match[0]) : null;
+        }
+        if (!est) {
+          est = { name: note ? `Estimasi: ${note}` : 'Makanan dari Foto (Estimasi Lokal)', calories: 420, protein: 18, carbs: 48, fat: 16, note: 'Mode estimasi lokal (masukkan Gemini API Key untuk analisis visual langsung).' };
+        }
+        document.getElementById('draftName').value = est.name || 'Makanan';
+        document.getElementById('draftCal').value = est.calories ?? 0;
+        document.getElementById('draftPro').value = est.protein ?? 0;
+        document.getElementById('draftCarb').value = est.carbs ?? 0;
+        document.getElementById('draftFat').value = est.fat ?? 0;
+        document.getElementById('draftNote').textContent = est.note || '';
+        document.getElementById('aiDraftBox').classList.remove('hidden');
+      } catch (err) {
+        alert('Gagal menganalisis foto: ' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = 'Analisis Foto';
+      }
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+    document.getElementById('datePicker').addEventListener('change', e => { activeDate = e.target.value || todayISO(); render(); });
+    document.getElementById('btnResetDemo').addEventListener('click', () => { state = defaultData(); activeDate = todayISO(); save(); render(); });
+    document.getElementById('inputCamera').addEventListener('change', e => handleFile(e.target.files[0]));
+    document.getElementById('inputGallery').addEventListener('change', e => handleFile(e.target.files[0]));
+    document.getElementById('btnClearPhoto').addEventListener('click', () => {
+      photoBase64 = null;
+      document.getElementById('photoPreviewWrap').classList.add('hidden');
+      document.getElementById('aiDraftBox').classList.add('hidden');
+    });
+    document.getElementById('btnAnalyzePhoto').addEventListener('click', analyzePhoto);
+    document.getElementById('btnSaveDraft').addEventListener('click', () => {
+      addMeal(document.getElementById('draftName').value.trim(), document.getElementById('draftCal').value, document.getElementById('draftPro').value, document.getElementById('draftCarb').value, document.getElementById('draftFat').value);
+      document.getElementById('aiDraftBox').classList.add('hidden');
+      alert('Tercatat ke asupan hari ini!');
+    });
+    document.querySelectorAll('.quick-food').forEach(btn => btn.addEventListener('click', () => {
+      const [name, cal, pro, carb, fat] = btn.dataset.quick.split(',');
+      addMeal(name, cal, pro, carb, fat);
+    }));
+    document.getElementById('btnAddMeal').addEventListener('click', () => {
+      addMeal(document.getElementById('mName').value.trim(), document.getElementById('mCal').value, document.getElementById('mPro').value);
+      document.getElementById('mName').value = ''; document.getElementById('mCal').value = ''; document.getElementById('mPro').value = '';
+    });
+    document.getElementById('btnAddWorkout').addEventListener('click', () => {
+      const exercise = document.getElementById('wExercise').value.trim();
+      if (!exercise) return;
+      dayObj().workouts.unshift({ id: Date.now(), exercise, muscle: document.getElementById('wMuscle').value, weight: document.getElementById('wWeight').value, sets: document.getElementById('wSets').value, reps: document.getElementById('wReps').value });
+      save(); render();
+    });
+    document.querySelectorAll('.water-btn').forEach(btn => btn.addEventListener('click', () => { dayObj().water += Number(btn.dataset.water); save(); render(); }));
+    document.getElementById('btnSaveHealth').addEventListener('click', () => {
+      const d = dayObj();
+      d.weight = document.getElementById('hWeight').value;
+      d.sleep = document.getElementById('hSleep').value;
+      d.note = document.getElementById('hNote').value.trim();
+      save(); render();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+    render();
+  </script>
+</body>
+</html>
