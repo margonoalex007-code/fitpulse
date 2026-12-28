@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitpulse-v1';
+const CACHE_NAME = 'fitpulse-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
